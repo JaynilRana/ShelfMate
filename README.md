@@ -25,11 +25,3 @@ A modern, responsive book review website built with **React** and **Tailwind CSS
 - Hero Icons
 - React Hot Toast
 
----
-
-## 🚀 Getting Started
-
-### 1. Clone the repository
-```bash
-git clone https://github.com/yourusername/shelfmate.git
-cd shelfmate
