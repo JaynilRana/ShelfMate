@@ -1,0 +1,77 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // UserProfiles collection - consolidated user data
+    match /userProfiles/{userId} {
+      allow read: if true;
+      allow create: if isOwner(userId);
+      allow update: if isOwner(userId)
+                   && request.resource.data.diff(resource.data).affectedKeys()
+                      .hasOnly(['displayName', 'bio', 'photoURL', 'books', 'bookshelves', 'ratings', 'reviews', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // Books collection - public read, write requires auth
+    match /books/{bookId} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
+
+    // Reviews collection - public read, write requires auth
+    match /reviews/{reviewId} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
+
+    // User ratings - authenticated users can rate books
+    match /ratings/{ratingId} {
+      allow read: if true;
+      allow write: if isAuthenticated();
+    }
+
+    // Wishlists - user-specific access
+    match /wishlists/{wishlistId} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
+
+    // Reading lists/bookshelves - private to each user
+    match /bookshelves/{userId} {
+      allow read: if isOwner(userId);
+      allow write: if isOwner(userId);
+    }
+
+    // User profiles - public profiles with private data protection
+    match /users/{userId} {
+      allow read: if true;
+      allow write: if request.auth != null && request.auth.uid == userId;
+      
+      // Private user data
+      match /private/{document=**} {
+        allow read, write: if isOwner(userId);
+      }
+    }
+
+    // Book lists (curated lists, genres, etc.) - public readable
+    match /booklists/{listId} {
+      allow read: if true;
+      allow write: if false; // Only through admin/backend
+    }
+
+    // User books - user-specific access
+    match /userBooks/{document=**} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
+  }
+} 
